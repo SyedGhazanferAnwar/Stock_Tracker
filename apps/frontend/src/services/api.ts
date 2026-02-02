@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:3000'; // Hardcoded for local dev
+const API_URL = 'http://localhost:4000'; // Updated to port 4000
 
 const api = axios.create({
     baseURL: API_URL,

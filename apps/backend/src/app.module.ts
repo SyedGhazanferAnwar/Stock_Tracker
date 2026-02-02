@@ -7,6 +7,8 @@ import { AuthModule } from './auth/auth.module';
 import { PortfoliosModule } from './portfolios/portfolios.module';
 import { PricesModule } from './prices/prices.module';
 import { AiModule } from './ai/ai.module';
+import { CommonModule } from './common/common.module';
+import { MarketModule } from './market/market.module';
 
 @Module({
   imports: [
@@ -20,10 +22,12 @@ import { AiModule } from './ai/ai.module';
       }),
       inject: [ConfigService],
     }),
+    CommonModule,
     AuthModule,
     PortfoliosModule,
     PricesModule,
     AiModule,
+    MarketModule,
   ],
   controllers: [AppController],
   providers: [AppService],

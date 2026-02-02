@@ -1,27 +1,83 @@
 "use client";
 
-import { TrendingUp, TrendingDown, Clock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { TrendingUp, TrendingDown, RefreshCw } from 'lucide-react';
+import api from '@/services/api';
+
+interface MarketMover {
+    symbol: string;
+    name: string;
+    price: number;
+    change: number;
+}
 
 export default function MarketPage() {
-    // Mock data since we are focusing on structure first
-    const topGainers = [
-        { symbol: 'NVDA', name: 'NVIDIA Corp', price: 824.15, change: 4.5 },
-        { symbol: 'AMD', name: 'Advanced Micro Devices', price: 178.20, change: 3.2 },
-        { symbol: 'META', name: 'Meta Platforms', price: 485.50, change: 2.1 },
-    ];
+    const [topGainers, setTopGainers] = useState<MarketMover[]>([]);
+    const [topLosers, setTopLosers] = useState<MarketMover[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-    const topLosers = [
-        { symbol: 'TSLA', name: 'Tesla Inc', price: 175.30, change: -3.4 },
-        { symbol: 'AAPL', name: 'Apple Inc', price: 169.50, change: -1.2 },
-        { symbol: 'GOOGL', name: 'Alphabet Inc', price: 138.40, change: -0.8 },
-    ];
+    const fetchMarketData = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+
+            const [gainersRes, losersRes] = await Promise.all([
+                api.get('/market/gainers'),
+                api.get('/market/losers'),
+            ]);
+
+            setTopGainers(gainersRes.data);
+            setTopLosers(losersRes.data);
+            setLastUpdated(new Date());
+        } catch (err) {
+            console.error('Failed to fetch market data', err);
+            setError('Failed to load market data. Please try again.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchMarketData();
+    }, []);
+
+    if (loading && topGainers.length === 0) {
+        return (
+            <div className="flex justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl font-bold text-gray-900">Market Overview</h1>
-                <p className="text-gray-500">Global market trends and top movers.</p>
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-900">Market Overview</h1>
+                    <p className="text-gray-500">Real-time market trends and top movers</p>
+                </div>
+                <div className="flex items-center space-x-4">
+                    <span className="text-sm text-gray-500">
+                        Updated: {lastUpdated.toLocaleTimeString()}
+                    </span>
+                    <button
+                        onClick={fetchMarketData}
+                        disabled={loading}
+                        className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                    >
+                        <RefreshCw size={16} className={`mr-2 ${loading ? 'animate-spin' : ''}`} />
+                        Refresh
+                    </button>
+                </div>
             </div>
+
+            {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                    {error}
+                </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Gainers Card */}
@@ -35,7 +91,7 @@ export default function MarketPage() {
                     <div className="p-0">
                         <table className="min-w-full divide-y divide-gray-100">
                             <tbody className="divide-y divide-gray-100">
-                                {topGainers.map((stock) => (
+                                {topGainers.slice(0, 10).map((stock) => (
                                     <tr key={stock.symbol} className="hover:bg-gray-50">
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <div className="flex flex-col">
@@ -47,7 +103,7 @@ export default function MarketPage() {
                                             <div className="text-sm font-medium text-gray-900">${stock.price.toFixed(2)}</div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-right">
-                                            <span className="text-sm font-medium text-green-600">+{stock.change}%</span>
+                                            <span className="text-sm font-medium text-green-600">+{stock.change.toFixed(2)}%</span>
                                         </td>
                                     </tr>
                                 ))}
@@ -67,7 +123,7 @@ export default function MarketPage() {
                     <div className="p-0">
                         <table className="min-w-full divide-y divide-gray-100">
                             <tbody className="divide-y divide-gray-100">
-                                {topLosers.map((stock) => (
+                                {topLosers.slice(0, 10).map((stock) => (
                                     <tr key={stock.symbol} className="hover:bg-gray-50">
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <div className="flex flex-col">
@@ -79,7 +135,7 @@ export default function MarketPage() {
                                             <div className="text-sm font-medium text-gray-900">${stock.price.toFixed(2)}</div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-right">
-                                            <span className="text-sm font-medium text-red-600">{stock.change}%</span>
+                                            <span className="text-sm font-medium text-red-600">{stock.change.toFixed(2)}%</span>
                                         </td>
                                     </tr>
                                 ))}

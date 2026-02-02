@@ -1,40 +1,65 @@
-import { Controller, Get, Post, Body, Param, Delete, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Body, UseGuards, Request, HttpException, HttpStatus } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { PortfoliosService } from './portfolios.service';
-import { CreatePortfolioDto, AddHoldingDto } from './dto/portfolio.dto';
+import { TickerValidationService } from '../prices/ticker-validation.service';
 
 @Controller('portfolios')
 @UseGuards(AuthGuard('jwt'))
 export class PortfoliosController {
-    constructor(private readonly portfoliosService: PortfoliosService) { }
+    constructor(
+        private readonly portfoliosService: PortfoliosService,
+        private readonly tickerValidationService: TickerValidationService,
+    ) { }
 
     @Post()
-    create(@Request() req: any, @Body() createPortfolioDto: CreatePortfolioDto) {
-        return this.portfoliosService.create(req.user.userId, createPortfolioDto);
+    async create(@Body() body: { name: string }, @Request() req: any) {
+        return this.portfoliosService.create(req.user.userId, { name: body.name });
     }
 
     @Get()
-    findAll(@Request() req: any) {
+    async findAll(@Request() req: any) {
         return this.portfoliosService.findAll(req.user.userId);
     }
 
     @Get(':id')
-    findOne(@Request() req: any, @Param('id') id: string) {
+    async findOne(@Param('id') id: string, @Request() req: any) {
         return this.portfoliosService.findOne(req.user.userId, id);
     }
 
     @Delete(':id')
-    delete(@Request() req: any, @Param('id') id: string) {
-        return this.portfoliosService.delete(req.user.userId, id);
+    async remove(@Param('id') id: string, @Request() req: any) {
+        await this.portfoliosService.delete(req.user.userId, id);
+        return { message: 'Portfolio deleted successfully' };
     }
 
     @Post(':id/holdings')
-    addHolding(@Request() req: any, @Param('id') id: string, @Body() addHoldingDto: AddHoldingDto) {
-        return this.portfoliosService.addHolding(req.user.userId, id, addHoldingDto);
+    async addHolding(
+        @Param('id') id: string,
+        @Body() body: { ticker: string; quantity: number; averageBuyPrice: number },
+    ) {
+        // Validate ticker first
+        const validation = await this.tickerValidationService.validateTicker(body.ticker);
+        if (!validation.valid) {
+            throw new HttpException(
+                validation.error || `Invalid ticker: ${body.ticker}`,
+                HttpStatus.BAD_REQUEST
+            );
+        }
+
+        return this.portfoliosService.addHolding(
+            id,
+            body.ticker,
+            body.quantity,
+            body.averageBuyPrice
+        );
     }
 
     @Delete(':id/holdings/:holdingId')
-    removeHolding(@Request() req: any, @Param('id') id: string, @Param('holdingId') holdingId: string) {
+    async removeHolding(
+        @Param('id') id: string,
+        @Param('holdingId') holdingId: string,
+        @Request() req: any,
+    ) {
         return this.portfoliosService.removeHolding(req.user.userId, id, holdingId);
     }
 }
