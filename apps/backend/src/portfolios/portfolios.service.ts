@@ -11,7 +11,7 @@ export class PortfoliosService {
     ) { }
 
     async create(userId: string, createPortfolioDto: CreatePortfolioDto): Promise<Portfolio> {
-        return this.portfolioModel.create({ ...createPortfolioDto, userId });
+        return this.portfolioModel.create({ ...createPortfolioDto, userId: userId as any });
     }
 
     async findAll(userId: string): Promise<Portfolio[]> {
