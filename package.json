@@ -1,0 +1,21 @@
+{
+  "name": "stock-tracker-monorepo",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Stock portfolio tracking web application monorepo",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "monorepo",
+    "stock-tracker",
+    "nextjs",
+    "nestjs"
+  ],
+  "author": "",
+  "license": "ISC"
+}
